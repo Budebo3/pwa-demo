@@ -82,7 +82,16 @@ async function runCron() {
     });
     if (ok) { sent++; await db.from("midia_reminders").update({ last_sent: now.toISOString() }).eq("device_id", r.device_id).eq("habit_id", r.habit_id); }
   }
-  return { checked: rows?.length ?? 0, sent };
+  // Eventos del calendario
+  const { data: evs } = await db.from("midia_events").select("*, midia_subs(*)")
+    .eq("sent", false).lte("remind_at", now.toISOString()).gte("remind_at", new Date(now.getTime() - 3600_000).toISOString());
+  for (const ev of evs ?? []) {
+    if (!ev.midia_subs) continue;
+    const ok = await send(ev.midia_subs, { title: "📅 " + ev.title, body: ev.body, tag: "ev-" + ev.event_id, url: "./?tab=calendario" });
+    await db.from("midia_events").update({ sent: true }).eq("device_id", ev.device_id).eq("event_id", ev.event_id);
+    if (ok) sent++;
+  }
+  return { checked: (rows?.length ?? 0) + (evs?.length ?? 0), sent };
 }
 
 Deno.serve(async (req) => {
@@ -132,6 +141,23 @@ Deno.serve(async (req) => {
     if (action === "done") {
       await db.from("midia_reminders").update({ done_date: body.date || null })
         .eq("device_id", device).eq("habit_id", String(body.habit_id));
+      return json({ ok: true });
+    }
+
+    if (action === "event") {
+      const ev = body.event;
+      const at = new Date(ev.remind_at);
+      if (isNaN(at.getTime())) return json({ error: "fecha inválida" }, 400);
+      const { error } = await db.from("midia_events").upsert({
+        device_id: device, event_id: String(ev.event_id).slice(0, 64), title: String(ev.title).slice(0, 120),
+        body: String(ev.body || "").slice(0, 200), remind_at: at.toISOString(), sent: false,
+      });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (action === "event_delete") {
+      await db.from("midia_events").delete().eq("device_id", device).eq("event_id", String(body.event_id));
       return json({ ok: true });
     }
 
