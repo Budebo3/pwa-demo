@@ -6,113 +6,544 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Demo">
+<meta name="apple-mobile-web-app-title" content="Mi Día">
 <meta name="theme-color" content="#0b0f1a">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<title>Demo PWA</title>
+<title>Mi Día</title>
 <style>
-  :root { --bg:#0b0f1a; --card:#151b2b; --text:#e8ecf5; --muted:#8a93a8; --accent:#4f8cff; --ok:#3ecf8e; --warn:#ffb547; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
-    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    overscroll-behavior:none; -webkit-user-select:none; user-select:none; }
-  body { display:flex; flex-direction:column;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  header { padding:20px 20px 8px; }
-  h1 { margin:0; font-size:32px; font-weight:700; letter-spacing:-.5px; }
-  .sub { color:var(--muted); font-size:15px; margin-top:4px; }
-  main { flex:1; overflow-y:auto; padding:12px 16px 24px; display:flex; flex-direction:column; gap:12px; }
-  .card { background:var(--card); border-radius:18px; padding:16px; }
-  .row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:16px; }
-  .row span:first-child { color:var(--muted); }
-  .pill { padding:4px 10px; border-radius:999px; font-size:14px; font-weight:600; }
-  .ok { background:rgba(62,207,142,.15); color:var(--ok); }
-  .warn { background:rgba(255,181,71,.15); color:var(--warn); }
-  .counter { text-align:center; }
-  .count { font-size:72px; font-weight:700; font-variant-numeric:tabular-nums; margin:4px 0 12px; }
-  .btns { display:flex; gap:10px; }
-  button { flex:1; border:0; border-radius:14px; padding:16px; font-size:18px; font-weight:600;
-    background:var(--accent); color:#fff; font-family:inherit; }
-  button.sec { background:#252d42; }
-  button:active { transform:scale(.97); opacity:.85; }
-  .hint { color:var(--muted); font-size:14px; line-height:1.45; }
-  .hint b { color:var(--text); }
+:root{
+  --bg:#0a0d16; --card:#141a29; --card2:#1c2336; --line:#252e45;
+  --text:#eef1f8; --muted:#8892aa; --accent:#5b8cff; --accent2:#a46bff;
+  --ok:#35d39a; --warn:#ffb547; --bad:#ff5d73;
+  --grad:linear-gradient(135deg,var(--accent),var(--accent2));
+  --tabh:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none}
+input,textarea,button,select{font:inherit;color:inherit}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{border:0;background:none;cursor:pointer;padding:0}
+button:active{opacity:.75;transform:scale(.97)}
+
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.view{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;
+  padding:calc(env(safe-area-inset-top) + 14px) 16px calc(var(--tabh) + env(safe-area-inset-bottom) + 24px)}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+h1{font-size:34px;font-weight:800;letter-spacing:-.6px;margin:6px 4px 2px}
+.sub{color:var(--muted);font-size:15px;margin:0 4px 16px}
+#today{text-transform:capitalize}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:22px 6px 8px;font-weight:600}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.muted{color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:22px 8px;font-size:15px}
+
+/* Tab bar */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;
+  padding:6px 6px calc(env(safe-area-inset-bottom) + 4px);
+  background:rgba(12,16,27,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid rgba(255,255,255,.06)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--muted);font-size:11px;font-weight:600}
+nav button svg{width:25px;height:25px}
+nav button.on{color:var(--accent)}
+
+/* Hoy */
+.hero{display:flex;gap:16px;align-items:center;background:var(--card);border-radius:22px;padding:18px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:var(--grad);opacity:.18;filter:blur(10px)}
+.ring{position:relative;width:92px;height:92px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-weight:800;font-size:22px}
+.ring .val small{font-size:11px;color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.stat{background:var(--card);border-radius:18px;padding:14px 12px}
+.stat b{display:block;font-size:24px;font-weight:800}
+.stat span{font-size:12px;color:var(--muted)}
+.quote{font-size:15px;line-height:1.45;color:#c9d0e3}
+
+/* Listas */
+.list{background:var(--card);border-radius:20px;overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:14px 14px;border-bottom:1px solid var(--line);position:relative}
+.item:last-child{border-bottom:0}
+.check{width:26px;height:26px;border-radius:50%;border:2px solid #3a4562;flex:none;display:flex;align-items:center;justify-content:center;transition:.2s}
+.check.done{background:var(--ok);border-color:var(--ok)}
+.check.done::after{content:"";width:7px;height:12px;border:solid #06281b;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.item .txt{flex:1;min-width:0}
+.item .t{font-size:16px;line-height:1.3;word-wrap:break-word}
+.item.isdone .t{color:var(--muted);text-decoration:line-through}
+.meta{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}
+.tag.alta{background:rgba(255,93,115,.15);color:var(--bad)}
+.tag.media{background:rgba(255,181,71,.15);color:var(--warn)}
+.tag.baja{background:rgba(53,211,154,.12);color:var(--ok)}
+.tag.late{background:rgba(255,93,115,.15);color:var(--bad)}
+.del{color:#56617d;font-size:22px;padding:4px 6px;line-height:1}
+
+/* Formularios */
+.add{display:flex;gap:8px;margin-bottom:10px}
+.field{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;outline:none;min-width:0}
+.field:focus{border-color:var(--accent)}
+.btn{background:var(--grad);color:#fff;border-radius:14px;padding:0 18px;font-weight:700;font-size:16px;min-height:48px}
+.btn.sec{background:var(--card2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.datein{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--muted);outline:none}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;padding:8px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--card2);color:var(--text)}
+
+/* Hábitos */
+.habit{background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px}
+.habit .top{display:flex;align-items:center;gap:10px}
+.habit .emo{font-size:26px;width:44px;height:44px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center}
+.habit .name{flex:1;font-weight:700;font-size:16px}
+.habit .streak{font-size:13px;color:var(--warn);font-weight:700}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.dot{width:34px;height:34px;border-radius:11px;background:var(--card2);transition:.2s}
+.dot.on{background:var(--grad);box-shadow:0 4px 14px rgba(91,140,255,.35)}
+.day.today span{color:var(--text);font-weight:700}
+.emojis{display:flex;gap:6px;overflow-x:auto;margin:10px 0;scrollbar-width:none}
+.emojis button{font-size:22px;width:42px;height:42px;border-radius:12px;background:var(--card);flex:none}
+.emojis button.on{background:var(--card2);outline:2px solid var(--accent)}
+
+/* Enfoque */
+.focus{display:flex;flex-direction:column;align-items:center;padding-top:10px}
+.big{position:relative;width:270px;height:270px;margin:10px 0 22px}
+.big svg{transform:rotate(-90deg)}
+.big .time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.big .time b{font-size:62px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.big .time span{color:var(--muted);font-size:15px;margin-top:2px}
+.ctrl{display:flex;gap:12px;width:100%;max-width:340px}
+.ctrl .btn{flex:1}
+.focustask{width:100%;max-width:340px;margin-bottom:14px}
+
+/* Notas */
+.note{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.note .nt{font-weight:700;font-size:16px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note .np{color:var(--muted);font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note .nd{color:#56617d;font-size:12px;margin-top:8px}
+.fab{position:fixed;right:20px;bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 18px);width:58px;height:58px;border-radius:50%;
+  background:var(--grad);color:#fff;font-size:32px;font-weight:300;box-shadow:0 10px 30px rgba(91,140,255,.45);display:none;align-items:center;justify-content:center}
+.fab.show{display:flex}
+
+/* Editor de notas (pantalla completa) */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+.sheet.open{display:flex;animation:up .25s ease}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.sheet .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 0 10px}
+.sheet .bar button{color:var(--accent);font-size:17px;font-weight:600}
+.sheet .bar .rm{color:var(--bad)}
+.sheet input{background:none;border:0;outline:none;font-size:26px;font-weight:800;padding:6px 0}
+.sheet textarea{flex:1;background:none;border:0;outline:none;resize:none;font-size:17px;line-height:1.5;color:#d7dcea}
+
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-80px);background:var(--card2);
+  padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:30;transition:.3s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{transform:translate(-50%,0)}
 </style>
 </head>
 <body>
-  <header>
-    <h1>Demo PWA</h1>
-    <div class="sub" id="greeting">Hola, Mario</div>
-  </header>
+<div id="app">
 
-  <main>
-    <section class="card">
-      <div class="row"><span>Modo</span><span id="mode" class="pill warn">—</span></div>
-      <div class="row"><span>Conexión</span><span id="net" class="pill ok">—</span></div>
-      <div class="row"><span>Caché offline</span><span id="sw" class="pill warn">—</span></div>
-      <div class="row"><span>Hora</span><span id="clock">—</span></div>
-    </section>
-
-    <section class="card counter">
-      <div class="hint">Contador guardado en el dispositivo</div>
-      <div class="count" id="count">0</div>
-      <div class="btns">
-        <button class="sec" id="reset">Reset</button>
-        <button id="plus">+1</button>
+  <!-- HOY -->
+  <section class="view active" id="v-hoy">
+    <h1 id="greet">Hola</h1>
+    <div class="sub" id="today"></div>
+    <div class="hero">
+      <div class="ring">
+        <svg width="92" height="92"><circle cx="46" cy="46" r="38" stroke="#232b40" stroke-width="10" fill="none"/>
+          <circle id="ringBar" cx="46" cy="46" r="38" stroke="url(#g1)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8" style="transition:stroke-dashoffset .6s"/>
+          <defs><linearGradient id="g1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#a46bff"/></linearGradient></defs></svg>
+        <div class="val"><span id="ringPct">0%</span><small>del día</small></div>
       </div>
-    </section>
+      <div style="position:relative;z-index:1">
+        <div style="font-weight:800;font-size:18px" id="heroTitle">Empieza fuerte</div>
+        <div class="muted" style="font-size:14px;margin-top:4px" id="heroSub"></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sTasks">0</b><span>pendientes</span></div>
+      <div class="stat"><b id="sHabits">0/0</b><span>hábitos hoy</span></div>
+      <div class="stat"><b id="sFocus">0</b><span>min enfoque</span></div>
+    </div>
+    <h2>Próximas tareas</h2>
+    <div class="list" id="hoyTasks"></div>
+    <h2>Hábitos de hoy</h2>
+    <div class="list" id="hoyHabits"></div>
+    <h2>Frase del día</h2>
+    <div class="card quote" id="quote"></div>
+  </section>
 
-    <section class="card hint" id="install">
-      Para instalarla: en <b>Safari</b> toca <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>.
-      Ábrela desde el icono y el modo pasará a <b>App</b>.
-    </section>
-  </main>
+  <!-- TAREAS -->
+  <section class="view" id="v-tareas">
+    <h1>Tareas</h1>
+    <div class="sub" id="tCount"></div>
+    <div class="add">
+      <input class="field" id="tIn" placeholder="Nueva tarea…" enterkeyhint="done">
+      <button class="btn" id="tAdd">+</button>
+    </div>
+    <div class="chips" id="prio">
+      <button class="chip" data-p="baja">🟢 Baja</button>
+      <button class="chip on" data-p="media">🟡 Media</button>
+      <button class="chip" data-p="alta">🔴 Alta</button>
+      <input type="date" class="datein" id="tDate">
+    </div>
+    <div class="seg" id="tFilter">
+      <button class="on" data-f="pend">Pendientes</button>
+      <button data-f="done">Hechas</button>
+      <button data-f="all">Todas</button>
+    </div>
+    <div class="list" id="tList"></div>
+  </section>
+
+  <!-- HÁBITOS -->
+  <section class="view" id="v-habitos">
+    <h1>Hábitos</h1>
+    <div class="sub">Toca un día para marcarlo</div>
+    <div class="add">
+      <input class="field" id="hIn" placeholder="Nuevo hábito (ej. Leer 10 min)" enterkeyhint="done">
+      <button class="btn" id="hAdd">+</button>
+    </div>
+    <div class="emojis" id="hEmo"></div>
+    <div id="hList"></div>
+  </section>
+
+  <!-- ENFOQUE -->
+  <section class="view" id="v-enfoque">
+    <h1>Enfoque</h1>
+    <div class="sub" id="fSub">Modo Pomodoro</div>
+    <div class="focus">
+      <div class="chips" id="fMins" style="justify-content:center">
+        <button class="chip" data-m="15">15 min</button>
+        <button class="chip on" data-m="25">25 min</button>
+        <button class="chip" data-m="45">45 min</button>
+        <button class="chip" data-m="5">☕ 5</button>
+      </div>
+      <div class="big">
+        <svg width="270" height="270"><circle cx="135" cy="135" r="120" stroke="#1c2336" stroke-width="14" fill="none"/>
+          <circle id="fBar" cx="135" cy="135" r="120" stroke="url(#g2)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="0"/>
+          <defs><linearGradient id="g2"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#a46bff"/></linearGradient></defs></svg>
+        <div class="time"><b id="fTime">25:00</b><span id="fState">Listo</span></div>
+      </div>
+      <input class="field focustask" id="fTask" placeholder="¿En qué te vas a centrar?">
+      <div class="ctrl">
+        <button class="btn sec" id="fReset">Reiniciar</button>
+        <button class="btn" id="fGo">Empezar</button>
+      </div>
+      <div class="muted" style="margin-top:18px;font-size:14px" id="fToday"></div>
+    </div>
+  </section>
+
+  <!-- NOTAS -->
+  <section class="view" id="v-notas">
+    <h1>Notas</h1>
+    <div class="sub" id="nCount"></div>
+    <input class="field" id="nSearch" placeholder="🔍 Buscar" style="width:100%;margin-bottom:12px">
+    <div id="nList"></div>
+  </section>
+
+  <button class="fab" id="fab">+</button>
+
+  <div class="sheet" id="sheet">
+    <div class="bar"><button class="rm" id="nDel">Eliminar</button><button id="nDone">Listo</button></div>
+    <input id="nTitle" placeholder="Título">
+    <textarea id="nBody" placeholder="Escribe aquí…"></textarea>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <nav id="tabs">
+    <button class="on" data-v="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoy</button>
+    <button data-v="tareas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tareas</button>
+    <button data-v="habitos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>Hábitos</button>
+    <button data-v="enfoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Enfoque</button>
+    <button data-v="notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Notas</button>
+  </nav>
+</div>
 
 <script>
-  const $ = id => document.getElementById(id);
+/* ---------- Estado ---------- */
+const KEY = 'midia-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const dkey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
-  // Modo standalone (abierta desde el icono)
-  const standalone = window.navigator.standalone === true ||
-                     window.matchMedia('(display-mode: standalone)').matches;
-  $('mode').textContent = standalone ? 'App' : 'Navegador';
-  $('mode').className = 'pill ' + (standalone ? 'ok' : 'warn');
-  if (standalone) $('install').style.display = 'none';
+let S = { tasks: [], habits: [], notes: [], focus: {} };
+try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+if (!S.tasks.length && !S.habits.length && !S.notes.length && !localStorage.getItem(KEY)) {
+  S.tasks = [
+    { id: uid(), t: 'Añadir Mi Día a la pantalla de inicio', p: 'alta', d: dkey(), done: false },
+    { id: uid(), t: 'Practicar noruego 15 min', p: 'media', d: '', done: false },
+    { id: uid(), t: 'Probar el temporizador de enfoque', p: 'baja', d: '', done: false }
+  ];
+  S.habits = [{ id: uid(), n: 'Leer', e: '📚', days: {} }, { id: uid(), n: 'Ejercicio', e: '💪', days: {} }];
+  S.notes = [{ id: uid(), title: 'Bienvenido 👋', body: 'Todo se guarda en tu iPhone. Funciona sin conexión.', at: Date.now() }];
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
-  // Conexión
-  function updateNet() {
-    const on = navigator.onLine;
-    $('net').textContent = on ? 'Online' : 'Offline';
-    $('net').className = 'pill ' + (on ? 'ok' : 'warn');
-  }
-  addEventListener('online', updateNet); addEventListener('offline', updateNet); updateNet();
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800);
+}
 
-  // Reloj y saludo
-  function tick() {
-    const d = new Date();
-    $('clock').textContent = d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
-    const h = d.getHours();
-    $('greeting').textContent = (h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches') + ', Mario';
-  }
-  tick(); setInterval(tick, 1000);
-
-  // Contador persistente
-  let count = 0;
-  try { count = parseInt(localStorage.getItem('count') || '0', 10); } catch (e) {}
-  const render = () => { $('count').textContent = count; try { localStorage.setItem('count', count); } catch (e) {} };
+/* ---------- Navegación ---------- */
+let view = 'hoy';
+function go(v) {
+  view = v;
+  document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === 'v-' + v));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('fab').classList.toggle('show', v === 'notas');
   render();
-  $('plus').onclick = () => { count++; render(); navigator.vibrate?.(10); };
-  $('reset').onclick = () => { count = 0; render(); };
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
 
-  // Service worker (funciona sin conexión)
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
-      $('sw').textContent = 'Activa'; $('sw').className = 'pill ok';
-    }).catch(() => { $('sw').textContent = 'No disponible'; });
-  } else {
-    $('sw').textContent = 'No soportado';
+/* ---------- Tareas ---------- */
+let prio = 'media', tFilter = 'pend';
+const prioRank = { alta: 0, media: 1, baja: 2 };
+const sortTasks = arr => arr.slice().sort((a, b) =>
+  (a.done - b.done) || ((a.d || '9999') < (b.d || '9999') ? -1 : (a.d || '9999') > (b.d || '9999') ? 1 : 0) || prioRank[a.p] - prioRank[b.p]);
+
+function fmtDate(d) {
+  if (!d) return '';
+  const today = dkey(), tm = new Date(); tm.setDate(tm.getDate() + 1);
+  if (d === today) return 'Hoy';
+  if (d === dkey(tm)) return 'Mañana';
+  const [y, m, dd] = d.split('-');
+  return new Date(y, m - 1, dd).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+}
+function taskRow(t, withDel = true) {
+  const late = t.d && t.d < dkey() && !t.done;
+  return `<div class="item ${t.done ? 'isdone' : ''}" data-id="${t.id}">
+    <button class="check ${t.done ? 'done' : ''}" data-act="toggle"></button>
+    <div class="txt"><div class="t">${esc(t.t)}</div>
+      <div class="meta"><span class="tag ${t.p}">${t.p}</span>${t.d ? `<span class="tag ${late ? 'late' : ''}">${late ? '⚠︎ ' : '📅 '}${fmtDate(t.d)}</span>` : ''}</div></div>
+    ${withDel ? '<button class="del" data-act="del">×</button>' : ''}</div>`;
+}
+function addTask() {
+  const v = $('tIn').value.trim(); if (!v) return;
+  S.tasks.push({ id: uid(), t: v, p: prio, d: $('tDate').value || '', done: false });
+  $('tIn').value = ''; $('tDate').value = ''; save(); render(); toast('Tarea añadida');
+}
+$('tAdd').onclick = addTask;
+$('tIn').onkeydown = e => { if (e.key === 'Enter') addTask(); };
+$('prio').onclick = e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  prio = b.dataset.p; document.querySelectorAll('#prio .chip').forEach(c => c.classList.toggle('on', c === b));
+};
+$('tFilter').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tFilter = b.dataset.f; document.querySelectorAll('#tFilter button').forEach(c => c.classList.toggle('on', c === b)); render();
+};
+function onTaskClick(e) {
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const id = btn.closest('.item').dataset.id, t = S.tasks.find(x => x.id === id); if (!t) return;
+  if (btn.dataset.act === 'toggle') { t.done = !t.done; t.doneAt = t.done ? dkey() : null; if (t.done) toast('¡Hecho! ✨'); }
+  if (btn.dataset.act === 'del') S.tasks = S.tasks.filter(x => x.id !== id);
+  save(); render();
+}
+$('tList').onclick = onTaskClick;
+$('hoyTasks').onclick = onTaskClick;
+
+/* ---------- Hábitos ---------- */
+const EMOJIS = ['📚','💪','🧘','💧','🏃','🇳🇴','💻','🎸','🥗','😴','✍️','🚭'];
+let hEmo = EMOJIS[0];
+$('hEmo').innerHTML = EMOJIS.map((e, i) => `<button class="${i ? '' : 'on'}" data-e="${e}">${e}</button>`).join('');
+$('hEmo').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  hEmo = b.dataset.e; document.querySelectorAll('#hEmo button').forEach(x => x.classList.toggle('on', x === b));
+};
+function addHabit() {
+  const v = $('hIn').value.trim(); if (!v) return;
+  S.habits.push({ id: uid(), n: v, e: hEmo, days: {} }); $('hIn').value = ''; save(); render(); toast('Hábito creado');
+}
+$('hAdd').onclick = addHabit;
+$('hIn').onkeydown = e => { if (e.key === 'Enter') addHabit(); };
+function streak(h) {
+  let n = 0; const d = new Date();
+  if (!h.days[dkey(d)]) d.setDate(d.getDate() - 1);
+  while (h.days[dkey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function last7() {
+  const out = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); out.push(d); }
+  return out;
+}
+$('hList').onclick = e => {
+  const dot = e.target.closest('[data-day]'), del = e.target.closest('[data-hdel]');
+  if (del) {
+    const h = S.habits.find(x => x.id === del.dataset.hdel);
+    if (h && confirmDel(del)) { S.habits = S.habits.filter(x => x !== h); save(); render(); }
+    return;
   }
+  if (!dot) return;
+  const h = S.habits.find(x => x.id === dot.closest('.habit').dataset.id);
+  const k = dot.dataset.day; if (h.days[k]) delete h.days[k]; else h.days[k] = 1;
+  save(); render();
+};
+$('hoyHabits').onclick = e => {
+  const r = e.target.closest('[data-hid]'); if (!r) return;
+  const h = S.habits.find(x => x.id === r.dataset.hid), k = dkey();
+  if (h.days[k]) delete h.days[k]; else { h.days[k] = 1; toast(`${h.e} ¡Racha de ${streak(h)}!`); }
+  save(); render();
+};
+// Doble toque para borrar (evita diálogos del navegador)
+function confirmDel(btn) {
+  if (btn.dataset.armed) return true;
+  btn.dataset.armed = 1; btn.textContent = '¿Borrar?'; btn.style.color = 'var(--bad)'; btn.style.fontSize = '13px';
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = '×'; btn.style.color = ''; btn.style.fontSize = ''; }, 2500);
+  return false;
+}
+
+/* ---------- Enfoque ---------- */
+let fLen = 25 * 60, fEnd = null, fLeft = fLen, fTimer = null;
+const C = 754;
+$('fMins').onclick = e => {
+  const b = e.target.closest('.chip'); if (!b || fEnd) return;
+  document.querySelectorAll('#fMins .chip').forEach(c => c.classList.toggle('on', c === b));
+  fLen = fLeft = +b.dataset.m * 60; drawFocus();
+};
+function drawFocus() {
+  const m = Math.floor(fLeft / 60), s = Math.floor(fLeft % 60);
+  $('fTime').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  $('fBar').style.strokeDashoffset = C * (1 - fLeft / fLen);
+  $('fState').textContent = fEnd ? 'Concentrado…' : (fLeft < fLen ? 'En pausa' : 'Listo');
+  $('fGo').textContent = fEnd ? 'Pausar' : (fLeft < fLen ? 'Seguir' : 'Empezar');
+  document.title = fEnd ? $('fTime').textContent + ' · Mi Día' : 'Mi Día';
+}
+function tick() {
+  fLeft = Math.max(0, (fEnd - Date.now()) / 1000);
+  drawFocus();
+  if (fLeft <= 0) finishFocus();
+}
+function finishFocus() {
+  clearInterval(fTimer); fEnd = null;
+  const mins = Math.round(fLen / 60);
+  if (fLen > 5 * 60) { S.focus[dkey()] = (S.focus[dkey()] || 0) + mins; save(); }
+  fLeft = fLen; drawFocus(); render(); beep();
+  toast(fLen > 5 * 60 ? `🎉 ${mins} min de enfoque` : '☕ Descanso terminado');
+}
+$('fGo').onclick = () => {
+  if (fEnd) { clearInterval(fTimer); fLeft = (fEnd - Date.now()) / 1000; fEnd = null; drawFocus(); return; }
+  unlockAudio(); fEnd = Date.now() + fLeft * 1000; fTimer = setInterval(tick, 250); tick();
+};
+$('fReset').onclick = () => { clearInterval(fTimer); fEnd = null; fLeft = fLen; drawFocus(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && fEnd) tick(); });
+let actx;
+function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
+function beep() {
+  try {
+    [0, .25, .5].forEach(t => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(.25, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + t + .2);
+      o.start(actx.currentTime + t); o.stop(actx.currentTime + t + .22);
+    });
+  } catch (e) {}
+  navigator.vibrate?.([200, 100, 200]);
+}
+
+/* ---------- Notas ---------- */
+let editing = null;
+function openNote(n) {
+  editing = n; $('nTitle').value = n.title || ''; $('nBody').value = n.body || '';
+  $('sheet').classList.add('open'); if (!n.title && !n.body) setTimeout(() => $('nTitle').focus(), 50);
+}
+function closeNote() {
+  if (!editing) return;
+  editing.title = $('nTitle').value.trim(); editing.body = $('nBody').value; editing.at = Date.now();
+  if (!editing.title && !editing.body.trim()) S.notes = S.notes.filter(n => n !== editing);
+  editing = null; $('sheet').classList.remove('open'); save(); render();
+}
+$('fab').onclick = () => { const n = { id: uid(), title: '', body: '', at: Date.now() }; S.notes.unshift(n); openNote(n); };
+$('nDone').onclick = closeNote;
+$('nDel').onclick = () => { S.notes = S.notes.filter(n => n !== editing); editing = null; $('sheet').classList.remove('open'); save(); render(); toast('Nota eliminada'); };
+$('nList').onclick = e => { const c = e.target.closest('.note'); if (c) openNote(S.notes.find(n => n.id === c.dataset.id)); };
+$('nSearch').oninput = () => render();
+[$('nTitle'), $('nBody')].forEach(el => el.oninput = () => { if (editing) { editing.title = $('nTitle').value; editing.body = $('nBody').value; save(); } });
+
+/* ---------- Render ---------- */
+const QUOTES = [
+  'Hecho es mejor que perfecto.', 'Pequeños pasos cada día suman grandes resultados.',
+  'La disciplina es elegir entre lo que quieres ahora y lo que más quieres.', 'Empieza donde estás. Usa lo que tienes.',
+  'Una tarea a la vez.', 'Litt etter litt — poco a poco.', 'El mejor momento para empezar fue ayer. El segundo mejor es ahora.',
+  'Enfócate en el proceso, no solo en el resultado.', 'No cuentes los días, haz que los días cuenten.'
+];
+function render() {
+  const now = new Date(), tk = dkey();
+  const h = now.getHours();
+  $('greet').textContent = (h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches') + ', Mario';
+  $('today').textContent = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  const pend = S.tasks.filter(t => !t.done);
+  const doneToday = S.tasks.filter(t => t.done && t.doneAt === tk).length;
+  const habDone = S.habits.filter(x => x.days[tk]).length;
+  const focusMin = S.focus[tk] || 0;
+
+  // Progreso del día: tareas de hoy + hábitos
+  const dueToday = S.tasks.filter(t => (t.d && t.d <= tk && !t.done) || t.doneAt === tk).length;
+  const total = dueToday + S.habits.length, done = doneToday + habDone;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  $('ringBar').style.strokeDashoffset = 238.8 * (1 - pct / 100);
+  $('ringPct').textContent = pct + '%';
+  $('heroTitle').textContent = pct === 100 ? '¡Día completado! 🏆' : pct >= 50 ? 'Vas muy bien 🔥' : pct > 0 ? 'Buen comienzo 💪' : 'Empieza fuerte 🚀';
+  $('heroSub').textContent = `${done} de ${total} cosas hechas hoy`;
+  $('sTasks').textContent = pend.length;
+  $('sHabits').textContent = habDone + '/' + S.habits.length;
+  $('sFocus').textContent = focusMin;
+
+  const next = sortTasks(pend).slice(0, 4);
+  $('hoyTasks').innerHTML = next.length ? next.map(t => taskRow(t, false)).join('') : '<div class="empty">Nada pendiente 🎉</div>';
+  $('hoyHabits').innerHTML = S.habits.length ? S.habits.map(x =>
+    `<div class="item" data-hid="${x.id}"><button class="check ${x.days[tk] ? 'done' : ''}"></button>
+      <div class="txt"><div class="t">${x.e} ${esc(x.n)}</div></div><span class="muted" style="font-size:13px">🔥 ${streak(x)}</span></div>`).join('')
+    : '<div class="empty">Crea tu primer hábito en la pestaña Hábitos</div>';
+  $('quote').textContent = '“' + QUOTES[(now.getDate() + now.getMonth() * 31) % QUOTES.length] + '”';
+
+  // Tareas
+  let list = S.tasks;
+  if (tFilter === 'pend') list = list.filter(t => !t.done);
+  if (tFilter === 'done') list = list.filter(t => t.done);
+  $('tList').innerHTML = list.length ? sortTasks(list).map(t => taskRow(t)).join('')
+    : `<div class="empty">${tFilter === 'done' ? 'Aún no has completado nada' : 'Sin tareas. Añade una arriba ☝️'}</div>`;
+  $('tCount').textContent = `${pend.length} pendientes · ${S.tasks.length - pend.length} hechas`;
+
+  // Hábitos
+  const days = last7();
+  $('hList').innerHTML = S.habits.length ? S.habits.map(x => `
+    <div class="habit" data-id="${x.id}">
+      <div class="top"><div class="emo">${x.e}</div><div class="name">${esc(x.n)}</div>
+        <span class="streak">🔥 ${streak(x)}</span><button class="del" data-hdel="${x.id}">×</button></div>
+      <div class="days">${days.map(d => { const k = dkey(d); return `<div class="day ${k === tk ? 'today' : ''}"><button class="dot ${x.days[k] ? 'on' : ''}" data-day="${k}"></button><span>${d.toLocaleDateString('es-ES', { weekday: 'narrow' })}</span></div>`; }).join('')}</div>
+    </div>`).join('') : '<div class="empty">Sin hábitos todavía</div>';
+
+  // Enfoque
+  const wk = last7().reduce((a, d) => a + (S.focus[dkey(d)] || 0), 0);
+  $('fToday').textContent = `Hoy: ${focusMin} min · Últimos 7 días: ${wk} min`;
+
+  // Notas
+  const q = $('nSearch').value.trim().toLowerCase();
+  const notes = S.notes.filter(n => !q || (n.title + ' ' + n.body).toLowerCase().includes(q)).sort((a, b) => b.at - a.at);
+  $('nList').innerHTML = notes.length ? notes.map(n => `
+    <div class="note" data-id="${n.id}"><div class="nt">${esc(n.title || 'Sin título')}</div>
+      <div class="np">${esc(n.body || '')}</div>
+      <div class="nd">${new Date(n.at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div>`).join('')
+    : `<div class="empty">${q ? 'Sin resultados' : 'Toca + para crear una nota'}</div>`;
+  $('nCount').textContent = S.notes.length + (S.notes.length === 1 ? ' nota' : ' notas');
+}
+
+drawFocus(); render(); save();
+setInterval(() => { if (view === 'hoy') render(); }, 60000);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>

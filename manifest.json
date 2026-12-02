@@ -1,6 +1,6 @@
 {
-  "name": "Demo PWA",
-  "short_name": "Demo",
+  "name": "Mi Día",
+  "short_name": "Mi Día",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
