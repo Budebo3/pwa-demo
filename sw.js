@@ -1,5 +1,5 @@
 // Sube la versión cada vez que cambies archivos para que el iPhone descargue lo nuevo
-const CACHE = 'dayme-v14';
+const CACHE = 'dayme-v15';
 const FILES = ['./', 'index.html', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

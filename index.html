@@ -210,6 +210,7 @@ nav button.on svg{animation:bounce .45s cubic-bezier(.3,1.6,.5,1)}
 .hero.done{background:linear-gradient(110deg,var(--card) 30%,color-mix(in srgb,var(--accent) 25%,var(--card)) 50%,var(--card) 70%);background-size:200% 100%;animation:shine 3s linear infinite}
 .modal{transition:background .25s}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+body.noanim *,body.noanim *::after{animation:none !important;transition:none !important}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
 .bell{font-size:18px;width:36px;height:36px;border-radius:11px;background:var(--card2);display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.55}
 .bell.on{filter:none;opacity:1;background:color-mix(in srgb,var(--accent) 18%,transparent)}
@@ -390,6 +391,7 @@ nav button.on svg{animation:bounce .45s cubic-bezier(.3,1.6,.5,1)}
       <label>Color</label>
       <div class="swatches" id="swatches"></div>
       <div class="toggle">Negro puro (OLED)<button class="sbtn" id="oledBtn"></button></div>
+      <div class="toggle">Animaciones<button class="sbtn" id="animBtn"></button></div>
       <label style="margin-top:22px">☁️ Copia en la nube</label>
       <div class="muted" style="font-size:14px;line-height:1.4">Tus datos se guardan solos. Si reinstalas DayMe o cambias de móvil, usa este código para recuperarlo todo. <b style="color:var(--text)">Guárdalo en un sitio seguro.</b></div>
       <label>Tu código</label>
@@ -474,13 +476,14 @@ let view = 'hoy';
 const VIEWS = [...document.querySelectorAll('.view')].map(el => el.id.slice(2));
 let popId = null;
 function enter(v) {
+  if (document.body.classList.contains('noanim')) return;
   const el = $('v-' + v); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
   clearTimeout(enter.t); enter.t = setTimeout(() => el.classList.remove('enter'), 800);
 }
 // Números que suben contando
 function countTo(el, val, suffix = '') {
   const from = parseInt(el.textContent) || 0, to = parseInt(val) || 0;
-  if (isNaN(parseInt(val)) || from === to || String(val).includes('/')) { el.textContent = val + suffix; return; }
+  if (document.body.classList.contains('noanim') || isNaN(parseInt(val)) || from === to || String(val).includes('/')) { el.textContent = val + suffix; return; }
   const t0 = performance.now(), d = 500;
   cancelAnimationFrame(el._raf);
   (function f(t) { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
@@ -851,8 +854,10 @@ function applyTheme() {
   $('swatches').innerHTML = Object.entries(THEMES).map(([k, [c1, c2]]) =>
     `<button class="sw ${(t.color || 'azul') === k ? 'on' : ''}" data-th="${k}" style="background:linear-gradient(135deg,${c1},${c2})"></button>`).join('');
   $('oledBtn').classList.toggle('on', !!oled);
+  document.body.classList.toggle('noanim', !t.anim); $('animBtn').classList.toggle('on', !!t.anim);
 }
 $('swatches').onclick = e => { const b = e.target.closest('[data-th]'); if (!b) return; S.theme = { ...(S.theme || {}), color: b.dataset.th }; save(); applyTheme(); };
+$('animBtn').onclick = () => { S.theme = { ...(S.theme || {}), anim: !(S.theme || {}).anim }; save(); applyTheme(); };
 $('oledBtn').onclick = () => { S.theme = { ...(S.theme || {}), oled: !(S.theme || {}).oled }; save(); applyTheme(); };
 applyTheme();
 
