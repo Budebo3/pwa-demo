@@ -166,6 +166,11 @@ nav button.on{color:var(--accent)}
 .evform{background:var(--card);border-radius:20px;padding:14px;margin-top:10px}
 .evform .row2{display:flex;gap:8px;margin-top:8px}
 .evform input[type=time],.evform select{flex:1;background:var(--card2);border:0;border-radius:12px;padding:12px;font-size:16px;outline:none;-webkit-appearance:none;min-width:0}
+.hoyhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.cloudbtn{flex:none;margin-top:10px;height:40px;padding:0 12px;border-radius:999px;background:var(--card);font-size:14px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+.cloudbtn .st{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.cloudbtn .st.ok{background:var(--ok)} .cloudbtn .st.err{background:var(--bad)}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:2px;text-align:center;background:var(--card2);border-radius:14px;padding:16px 8px;margin-top:8px;-webkit-user-select:all;user-select:all}
 .bell{font-size:18px;width:36px;height:36px;border-radius:11px;background:var(--card2);display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.55}
 .bell.on{filter:none;opacity:1;background:rgba(91,140,255,.18)}
 .remtxt{font-size:12px;color:var(--accent);margin-top:2px;font-weight:600}
@@ -190,7 +195,7 @@ nav button.on{color:var(--accent)}
   <div class="pages" id="pages">
   <!-- HOY -->
   <section class="view" id="v-hoy">
-    <h1 id="greet">Hola</h1>
+    <div class="hoyhead"><h1 id="greet">Hola</h1><button class="cloudbtn" id="cloudBtn"><span class="st" id="cloudSt"></span>☁️</button></div>
     <div class="sub" id="today"></div>
     <div class="hero">
       <div class="ring">
@@ -339,6 +344,20 @@ nav button.on{color:var(--accent)}
     </div>
   </div>
 
+<div class="modal" id="syncModal">
+    <div class="box">
+      <h3>☁️ Copia en la nube</h3>
+      <div class="muted" style="font-size:14px;line-height:1.4">Tus datos se guardan solos. Si reinstalas DayMe o cambias de móvil, usa este código para recuperarlo todo. <b style="color:var(--text)">Guárdalo en un sitio seguro.</b></div>
+      <label>Tu código</label>
+      <div class="code" id="syncCode"></div>
+      <button class="btn sec" id="syncCopy" style="width:100%;margin-top:10px">Copiar código</button>
+      <label>¿Ya tenías DayMe? Restaura tus datos</label>
+      <div class="add" style="margin:0"><input class="field" id="syncIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off"><button class="btn" id="syncRestore">Restaurar</button></div>
+      <div class="muted" id="syncInfo" style="font-size:13px;margin-top:12px;text-align:center"></div>
+      <button class="linkbtn" id="syncClose">Cerrar</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <nav id="tabs">
@@ -359,6 +378,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const dkey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
+const FRESH = !localStorage.getItem(KEY);
 let S = { tasks: [], habits: [], notes: [], focus: {} };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 if (!S.tasks.length && !S.habits.length && !S.notes.length && !localStorage.getItem(KEY)) {
@@ -370,7 +390,15 @@ if (!S.tasks.length && !S.habits.length && !S.notes.length && !localStorage.getI
   S.habits = [{ id: uid(), n: 'Leer', e: '📚', days: {} }, { id: uid(), n: 'Ejercicio', e: '💪', days: {} }];
   S.notes = [{ id: uid(), title: 'Bienvenido 👋', body: 'Todo se guarda en tu iPhone. Funciona sin conexión.', at: Date.now() }];
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const genCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(16));
+  return [...r].map(x => A[x % A.length]).join('').match(/.{4}/g).join('-'); };
+if (!S.sync) S.sync = genCode();
+let cloudT;
+function save(touch = true) {
+  if (touch) S.updatedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  if (touch) { clearTimeout(cloudT); cloudT = setTimeout(cloudPush, 1500); }
+}
 
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -727,6 +755,47 @@ $('remTest').onclick = async () => {
   catch (err) { toast(err.message); }
 };
 
+/* ---------- Copia en la nube ---------- */
+function cloudState(s, txt) { $('cloudSt').className = 'st ' + s; if (txt) $('syncInfo').textContent = txt; }
+async function cloudPush() {
+  try { await api({ action: 'save', code: S.sync, data: S }); S.syncedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(S));
+    cloudState('ok', 'Guardado en la nube ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })); }
+  catch (e) { cloudState('err', 'Sin conexión: se guardará cuando vuelva'); }
+}
+async function cloudPull() {
+  try {
+    const { data } = await api({ action: 'load', code: S.sync });
+    if (data && (data.updatedAt || 0) > (S.updatedAt || 0)) { S = data; save(false); renderEmo(); render(); toast('☁️ Datos actualizados'); }
+    if (!data || (S.updatedAt || 0) > (S.syncedAt || 0)) await cloudPush(); else cloudState('ok', 'Todo sincronizado');
+  } catch (e) { cloudState('err', 'Sin conexión'); }
+}
+$('cloudBtn').onclick = () => { $('syncCode').textContent = S.sync; $('syncIn').value = ''; $('syncModal').classList.add('open'); };
+$('syncClose').onclick = () => $('syncModal').classList.remove('open');
+$('syncModal').onclick = e => { if (e.target.id === 'syncModal') $('syncModal').classList.remove('open'); };
+$('syncCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(S.sync); toast('Código copiado'); }
+  catch (e) { toast('Mantén pulsado el código para copiarlo'); }
+};
+$('syncRestore').onclick = async () => {
+  const code = $('syncIn').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 16) return toast('El código tiene 16 caracteres');
+  const fmt = code.match(/.{4}/g).join('-');
+  if (fmt === S.sync) return toast('Ese ya es tu código actual');
+  $('syncRestore').textContent = '…';
+  try {
+    const { data } = await api({ action: 'load', code: fmt });
+    if (!data) throw new Error('No hay datos con ese código');
+    S = data; S.sync = fmt; save(false);
+    // Reactiva los avisos en este móvil (mismo device_id que la copia)
+    if ((S.habits || []).some(h => h.rem) || (S.events || []).some(e => e.rem !== null && e.rem !== undefined)) {
+      try { await ensurePush(); } catch (e) {}
+    }
+    toast('✅ Datos restaurados'); setTimeout(() => location.reload(), 900);
+  } catch (err) { toast(err.message); }
+  $('syncRestore').textContent = 'Restaurar';
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cloudPull(); });
+
 /* ---------- Render ---------- */
 const QUOTES = [
   'Hecho es mejor que perfecto.', 'Pequeños pasos cada día suman grandes resultados.',
@@ -800,7 +869,9 @@ function render() {
   $('nCount').textContent = S.notes.length + (S.notes.length === 1 ? ' nota' : ' notas');
 }
 
-drawFocus(); render(); save();
+drawFocus(); render(); save(FRESH);
+cloudPull();
+if (FRESH) setTimeout(() => $('cloudBtn').click(), 600);
 const qtab = new URLSearchParams(location.search).get('tab'); if (qtab && $('v-' + qtab)) requestAnimationFrame(() => go(qtab, false));
 setInterval(() => { if (view === 'hoy') render(); }, 60000);
 

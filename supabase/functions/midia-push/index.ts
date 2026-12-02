@@ -108,6 +108,23 @@ Deno.serve(async (req) => {
 
     if (action === "vapid") return json({ publicKey: await vapid() });
 
+    // Copia en la nube con código de sincronización (se guarda solo el hash del código)
+    if (action === "save" || action === "load") {
+      const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (code.length < 12) return json({ error: "código inválido" }, 400);
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("dayme:" + code));
+      const hash = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (action === "load") {
+        const { data } = await db.from("midia_state").select("data, updated_at").eq("code_hash", hash).maybeSingle();
+        return json({ data: data?.data ?? null });
+      }
+      const str = JSON.stringify(body.data ?? null);
+      if (!body.data || str.length > 1_000_000) return json({ error: "datos inválidos" }, 400);
+      const { error } = await db.from("midia_state").upsert({ code_hash: hash, data: body.data, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
     const device = String(body.device_id || "");
     if (!UUID.test(device)) return json({ error: "device_id inválido" }, 400);
 
