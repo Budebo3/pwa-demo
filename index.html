@@ -143,8 +143,21 @@ nav button.on{color:var(--accent)}
 .sheet input{background:none;border:0;outline:none;font-size:26px;font-weight:800;padding:6px 0}
 .sheet textarea{flex:1;background:none;border:0;outline:none;resize:none;font-size:17px;line-height:1.5;color:#d7dcea}
 
+.bell{font-size:18px;width:36px;height:36px;border-radius:11px;background:var(--card2);display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.55}
+.bell.on{filter:none;opacity:1;background:rgba(91,140,255,.18)}
+.remtxt{font-size:12px;color:var(--accent);margin-top:2px;font-weight:600}
+.modal{position:fixed;inset:0;z-index:25;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
+.modal.open{display:flex}
+.modal .box{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);animation:up .25s ease}
+.modal h3{margin:0 0 4px;font-size:20px}
+.modal label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.6px}
+.modal select{width:100%;background:var(--card2);border:0;border-radius:12px;padding:12px;font-size:16px;-webkit-appearance:none}
+.hours{display:flex;gap:10px}
+.modal .acts{display:flex;gap:10px;margin-top:20px}
+.modal .acts .btn{flex:1}
+.linkbtn{color:var(--muted);font-size:14px;margin-top:14px;width:100%;text-align:center;padding:6px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-80px);background:var(--card2);
-  padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:30;transition:.3s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  padding:10px 18px;border-radius:18px;font-size:14px;font-weight:600;z-index:30;max-width:90vw;text-align:center;transition:.3s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .toast.show{transform:translate(-50%,0)}
 </style>
 </head>
@@ -256,6 +269,24 @@ nav button.on{color:var(--accent)}
     <textarea id="nBody" placeholder="Escribe aquí…"></textarea>
   </div>
 
+  <div class="modal" id="remModal">
+    <div class="box">
+      <h3 id="remTitle">Recordatorio</h3>
+      <div class="muted" style="font-size:14px">Te aviso si aún no lo has marcado hoy</div>
+      <label>Cada</label>
+      <div class="chips" id="remEvery">
+        <button class="chip" data-h="1">1 h</button><button class="chip on" data-h="2">2 h</button>
+        <button class="chip" data-h="3">3 h</button><button class="chip" data-h="4">4 h</button>
+        <button class="chip" data-h="6">6 h</button><button class="chip" data-h="12">12 h</button>
+      </div>
+      <label>Entre</label>
+      <div class="hours"><select id="remStart"></select><select id="remEnd"></select></div>
+      <div class="acts"><button class="btn sec" id="remOff">Desactivar</button><button class="btn" id="remSave">Guardar</button></div>
+      <button class="linkbtn" id="remTest">Enviar notificación de prueba</button>
+      <button class="linkbtn" id="remClose">Cancelar</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <nav id="tabs">
@@ -290,7 +321,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800);
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), msg.length > 40 ? 4000 : 1800);
 }
 
 /* ---------- Navegación ---------- */
@@ -377,22 +408,25 @@ function last7() {
   return out;
 }
 $('hList').onclick = e => {
+  const bell = e.target.closest('[data-bell]');
+  if (bell) { openRem(S.habits.find(x => x.id === bell.dataset.bell)); return; }
   const dot = e.target.closest('[data-day]'), del = e.target.closest('[data-hdel]');
   if (del) {
     const h = S.habits.find(x => x.id === del.dataset.hdel);
-    if (h && confirmDel(del)) { S.habits = S.habits.filter(x => x !== h); save(); render(); }
+    if (h && confirmDel(del)) { if (h.rem) api({ action: 'delete', habit_id: h.id }); S.habits = S.habits.filter(x => x !== h); save(); render(); }
     return;
   }
   if (!dot) return;
   const h = S.habits.find(x => x.id === dot.closest('.habit').dataset.id);
   const k = dot.dataset.day; if (h.days[k]) delete h.days[k]; else h.days[k] = 1;
+  if (k === dkey()) syncDone(h);
   save(); render();
 };
 $('hoyHabits').onclick = e => {
   const r = e.target.closest('[data-hid]'); if (!r) return;
   const h = S.habits.find(x => x.id === r.dataset.hid), k = dkey();
   if (h.days[k]) delete h.days[k]; else { h.days[k] = 1; toast(`${h.e} ¡Racha de ${streak(h)}!`); }
-  save(); render();
+  syncDone(h); save(); render();
 };
 // Doble toque para borrar (evita diálogos del navegador)
 function confirmDel(btn) {
@@ -469,6 +503,73 @@ $('nList').onclick = e => { const c = e.target.closest('.note'); if (c) openNote
 $('nSearch').oninput = () => render();
 [$('nTitle'), $('nBody')].forEach(el => el.oninput = () => { if (editing) { editing.title = $('nTitle').value; editing.body = $('nBody').value; save(); } });
 
+/* ---------- Recordatorios push (Supabase) ---------- */
+const API = 'https://kitdeiodrbmguotnqpva.supabase.co/functions/v1/midia-push';
+const APIKEY = 'sb_publishable_4bMFKNX8yTYWX6XKvAcokA_2vz8DWxb';
+if (!S.device) S.device = (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+async function api(body) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: APIKEY }, body: JSON.stringify({ device_id: S.device, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+const b64ToU8 = s => { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function ensurePush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    throw new Error(standalone ? 'Este dispositivo no admite notificaciones' : 'Abre Mi Día desde el icono de la pantalla de inicio');
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Permiso de notificaciones denegado (actívalo en Ajustes › Notificaciones)');
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const { publicKey } = await api({ action: 'vapid' });
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(publicKey) });
+  }
+  await api({ action: 'subscribe', subscription: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+}
+function syncDone(h) {
+  if (!h.rem) return;
+  api({ action: 'done', habit_id: h.id, date: h.days[dkey()] ? dkey() : null }).catch(() => {});
+}
+let remHabit = null, remEvery = 2;
+for (let i = 0; i < 24; i++) $('remStart').insertAdjacentHTML('beforeend', `<option value="${i}">Desde ${i}:00</option>`);
+for (let i = 1; i <= 24; i++) $('remEnd').insertAdjacentHTML('beforeend', `<option value="${i}">Hasta ${i}:00</option>`);
+function openRem(h) {
+  remHabit = h; const r = h.rem || { every: 2, start: 9, end: 22 };
+  remEvery = r.every; $('remStart').value = r.start; $('remEnd').value = r.end;
+  $('remTitle').textContent = `${h.e} ${h.n}`;
+  document.querySelectorAll('#remEvery .chip').forEach(c => c.classList.toggle('on', +c.dataset.h === remEvery));
+  $('remOff').style.display = h.rem ? '' : 'none';
+  $('remModal').classList.add('open');
+}
+const closeRem = () => $('remModal').classList.remove('open');
+$('remClose').onclick = closeRem;
+$('remModal').onclick = e => { if (e.target.id === 'remModal') closeRem(); };
+$('remEvery').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; remEvery = +b.dataset.h; document.querySelectorAll('#remEvery .chip').forEach(c => c.classList.toggle('on', c === b)); };
+$('remSave').onclick = async () => {
+  const start = +$('remStart').value, end = +$('remEnd').value;
+  if (end <= start) return toast('La hora final debe ser posterior');
+  $('remSave').textContent = 'Guardando…';
+  try {
+    await ensurePush();
+    const h = remHabit;
+    await api({ action: 'reminder', reminder: { habit_id: h.id, name: h.n, emoji: h.e, every_hours: remEvery, start_hour: start, end_hour: end, done_date: h.days[dkey()] ? dkey() : null } });
+    h.rem = { every: remEvery, start, end }; save(); render(); closeRem(); toast('🔔 Recordatorio activado');
+  } catch (err) { toast(err.message); }
+  $('remSave').textContent = 'Guardar';
+};
+$('remOff').onclick = async () => {
+  const h = remHabit;
+  try { await api({ action: 'delete', habit_id: h.id }); } catch (e) {}
+  delete h.rem; save(); render(); closeRem(); toast('Recordatorio desactivado');
+};
+$('remTest').onclick = async () => {
+  try { await ensurePush(); await api({ action: 'test' }); toast('Enviada, debería llegar en segundos'); }
+  catch (err) { toast(err.message); }
+};
+
 /* ---------- Render ---------- */
 const QUOTES = [
   'Hecho es mejor que perfecto.', 'Pequeños pasos cada día suman grandes resultados.',
@@ -520,7 +621,8 @@ function render() {
   $('hList').innerHTML = S.habits.length ? S.habits.map(x => `
     <div class="habit" data-id="${x.id}">
       <div class="top"><div class="emo">${x.e}</div><div class="name">${esc(x.n)}</div>
-        <span class="streak">🔥 ${streak(x)}</span><button class="del" data-hdel="${x.id}">×</button></div>
+        <span class="streak">🔥 ${streak(x)}</span><button class="bell ${x.rem ? 'on' : ''}" data-bell="${x.id}">🔔</button><button class="del" data-hdel="${x.id}">×</button></div>
+      ${x.rem ? `<div class="remtxt">Cada ${x.rem.every} h · ${x.rem.start}:00–${x.rem.end}:00</div>` : ''}
       <div class="days">${days.map(d => { const k = dkey(d); return `<div class="day ${k === tk ? 'today' : ''}"><button class="dot ${x.days[k] ? 'on' : ''}" data-day="${k}"></button><span>${d.toLocaleDateString('es-ES', { weekday: 'narrow' })}</span></div>`; }).join('')}</div>
     </div>`).join('') : '<div class="empty">Sin hábitos todavía</div>';
 
@@ -540,6 +642,7 @@ function render() {
 }
 
 drawFocus(); render(); save();
+const qtab = new URLSearchParams(location.search).get('tab'); if (qtab && $('v-' + qtab)) go(qtab);
 setInterval(() => { if (view === 'hoy') render(); }, 60000);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
