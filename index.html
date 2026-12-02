@@ -875,7 +875,21 @@ if (FRESH) setTimeout(() => $('cloudBtn').click(), 600);
 const qtab = new URLSearchParams(location.search).get('tab'); if (qtab && $('v-' + qtab)) requestAnimationFrame(() => go(qtab, false));
 setInterval(() => { if (view === 'hoy') render(); }, 60000);
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+// Actualización automática: busca versión nueva al abrir/volver a la app y recarga sola
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true; sessionStorage.setItem('dayme-updated', '1'); location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    setInterval(check, 30 * 60 * 1000);
+  });
+}
+if (sessionStorage.getItem('dayme-updated')) { sessionStorage.removeItem('dayme-updated'); setTimeout(() => toast('✨ DayMe actualizada'), 400); }
 </script>
 </body>
 </html>

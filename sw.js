@@ -1,5 +1,5 @@
 // Sube la versión cada vez que cambies archivos para que el iPhone descargue lo nuevo
-const CACHE = 'dayme-v10';
+const CACHE = 'dayme-v11';
 const FILES = ['./', 'index.html', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -16,8 +16,10 @@ self.addEventListener('activate', e => {
 // Red primero, caché si no hay conexión
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const same = new URL(e.request.url).origin === self.location.origin;
+  // Archivos propios: siempre pide la versión más reciente al servidor (sin caché HTTP)
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(same ? new Request(e.request, { cache: 'no-cache' }) : e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;
