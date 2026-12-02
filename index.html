@@ -18,7 +18,7 @@
   --text:#eef1f8; --muted:#8892aa; --accent:#5b8cff; --accent2:#a46bff;
   --ok:#35d39a; --warn:#ffb547; --bad:#ff5d73;
   --grad:linear-gradient(135deg,var(--accent),var(--accent2));
-  --tabh:64px;
+  --tabh:64px; --navbg:rgba(12,16,27,.82);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
@@ -44,7 +44,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted
 .empty{color:var(--muted);text-align:center;padding:22px 8px;font-size:15px}
 
 /* Tab bar */
-nav{position:relative;flex:none;display:flex;justify-content:space-around;
+nav{position:relative;flex:none;display:flex;background:var(--navbg) !important;justify-content:space-around;
   padding:6px 6px calc(env(safe-area-inset-bottom) + 4px);
   background:rgba(12,16,27,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   border-top:1px solid rgba(255,255,255,.06)}
@@ -107,7 +107,7 @@ nav button.on{color:var(--accent)}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
 .day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
 .dot{width:34px;height:34px;border-radius:11px;background:var(--card2);transition:.2s}
-.dot.on{background:var(--grad);box-shadow:0 4px 14px rgba(91,140,255,.35)}
+.dot.on{background:var(--grad);box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent)}
 .day.today span{color:var(--text);font-weight:700}
 .emojis{display:flex;gap:8px;overflow-x:auto;margin:6px -16px 10px;padding:4px 16px;scrollbar-width:none;scroll-padding:0 16px}
 .emojis::-webkit-scrollbar{display:none}
@@ -135,7 +135,7 @@ nav button.on{color:var(--accent)}
 .note .np{color:var(--muted);font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .note .nd{color:#56617d;font-size:12px;margin-top:8px}
 .fab{position:absolute;right:20px;bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 18px);width:58px;height:58px;border-radius:50%;
-  background:var(--grad);color:#fff;font-size:32px;font-weight:300;box-shadow:0 10px 30px rgba(91,140,255,.45);display:none;align-items:center;justify-content:center}
+  background:var(--grad);color:#fff;font-size:32px;font-weight:300;box-shadow:0 10px 30px color-mix(in srgb,var(--accent) 45%,transparent);display:none;align-items:center;justify-content:center}
 .fab.show{display:flex}
 
 /* Editor de notas (pantalla completa) */
@@ -171,8 +171,24 @@ nav button.on{color:var(--accent)}
 .cloudbtn .st{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .cloudbtn .st.ok{background:var(--ok)} .cloudbtn .st.err{background:var(--bad)}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:2px;text-align:center;background:var(--card2);border-radius:14px;padding:16px 8px;margin-top:8px;-webkit-user-select:all;user-select:all}
+.swatches{display:flex;gap:12px;flex-wrap:wrap}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 2px var(--card)}
+.sw.on{border-color:var(--text)}
+.toggle{display:flex;align-items:center;justify-content:space-between;background:var(--card2);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:16px}
+.sbtn{width:50px;height:30px;border-radius:999px;background:#3a4562;position:relative;transition:.2s;flex:none}
+.sbtn::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sbtn.on{background:var(--ok)} .sbtn.on::after{left:23px}
+.modal .box{max-height:88vh;overflow-y:auto}
+.modal .field,.modal input[type=date],.modal input[type=time]{width:100%}
+.modal input[type=date],.modal input[type=time]{background:var(--card2);border:0;border-radius:12px;padding:12px;font-size:16px;outline:none;-webkit-appearance:none;color:var(--text);min-height:46px}
+.btn.danger{background:rgba(255,93,115,.15);color:var(--bad)}
+.toast button{margin-left:12px;color:var(--accent);font-weight:800;pointer-events:auto}
+.toast.show{pointer-events:auto}
+.stat{cursor:pointer}
+.item .txt[data-edit]{cursor:pointer}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
 .bell{font-size:18px;width:36px;height:36px;border-radius:11px;background:var(--card2);display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.55}
-.bell.on{filter:none;opacity:1;background:rgba(91,140,255,.18)}
+.bell.on{filter:none;opacity:1;background:color-mix(in srgb,var(--accent) 18%,transparent)}
 .remtxt{font-size:12px;color:var(--accent);margin-top:2px;font-weight:600}
 .modal{position:fixed;inset:0;z-index:25;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
 .modal.open{display:flex}
@@ -195,13 +211,13 @@ nav button.on{color:var(--accent)}
   <div class="pages" id="pages">
   <!-- HOY -->
   <section class="view" id="v-hoy">
-    <div class="hoyhead"><h1 id="greet">Hola</h1><button class="cloudbtn" id="cloudBtn"><span class="st" id="cloudSt"></span>☁️</button></div>
+    <div class="hoyhead"><h1 id="greet">Hola</h1><button class="cloudbtn" id="cloudBtn"><span class="st" id="cloudSt"></span>⚙️</button></div>
     <div class="sub" id="today"></div>
     <div class="hero">
       <div class="ring">
         <svg width="92" height="92"><circle cx="46" cy="46" r="38" stroke="#232b40" stroke-width="10" fill="none"/>
           <circle id="ringBar" cx="46" cy="46" r="38" stroke="url(#g1)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8" style="transition:stroke-dashoffset .6s"/>
-          <defs><linearGradient id="g1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#a46bff"/></linearGradient></defs></svg>
+          <defs><linearGradient id="g1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs></svg>
         <div class="val"><span id="ringPct">0%</span><small>del día</small></div>
       </div>
       <div style="position:relative;z-index:1">
@@ -210,9 +226,9 @@ nav button.on{color:var(--accent)}
       </div>
     </div>
     <div class="stats">
-      <div class="stat"><b id="sTasks">0</b><span>pendientes</span></div>
-      <div class="stat"><b id="sHabits">0/0</b><span>hábitos hoy</span></div>
-      <div class="stat"><b id="sFocus">0</b><span>min enfoque</span></div>
+      <div class="stat" data-go="tareas"><b id="sTasks">0</b><span>pendientes</span></div>
+      <div class="stat" data-go="habitos"><b id="sHabits">0/0</b><span>hábitos hoy</span></div>
+      <div class="stat" data-go="enfoque"><b id="sFocus">0</b><span>min enfoque</span></div>
     </div>
     <h2>Agenda de hoy</h2>
     <div class="list" id="hoyEvents"></div>
@@ -295,7 +311,7 @@ nav button.on{color:var(--accent)}
       <div class="big">
         <svg width="270" height="270"><circle cx="135" cy="135" r="120" stroke="#1c2336" stroke-width="14" fill="none"/>
           <circle id="fBar" cx="135" cy="135" r="120" stroke="url(#g2)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="0"/>
-          <defs><linearGradient id="g2"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#a46bff"/></linearGradient></defs></svg>
+          <defs><linearGradient id="g2"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs></svg>
         <div class="time"><b id="fTime">25:00</b><span id="fState">Listo</span></div>
       </div>
       <input class="field focustask" id="fTask" placeholder="¿En qué te vas a centrar?">
@@ -346,7 +362,11 @@ nav button.on{color:var(--accent)}
 
 <div class="modal" id="syncModal">
     <div class="box">
-      <h3>☁️ Copia en la nube</h3>
+      <h3>⚙️ Ajustes</h3>
+      <label>Color</label>
+      <div class="swatches" id="swatches"></div>
+      <div class="toggle">Negro puro (OLED)<button class="sbtn" id="oledBtn"></button></div>
+      <label style="margin-top:22px">☁️ Copia en la nube</label>
       <div class="muted" style="font-size:14px;line-height:1.4">Tus datos se guardan solos. Si reinstalas DayMe o cambias de móvil, usa este código para recuperarlo todo. <b style="color:var(--text)">Guárdalo en un sitio seguro.</b></div>
       <label>Tu código</label>
       <div class="code" id="syncCode"></div>
@@ -357,6 +377,16 @@ nav button.on{color:var(--accent)}
       <button class="linkbtn" id="syncClose">Cerrar</button>
     </div>
   </div>
+
+<div class="modal" id="editModal">
+    <div class="box">
+      <h3 id="edTitle">Editar</h3>
+      <div id="edBody"></div>
+      <div class="acts"><button class="btn danger" id="edDel">Eliminar</button><button class="btn" id="edSave">Guardar</button></div>
+      <button class="linkbtn" id="edClose">Cancelar</button>
+    </div>
+  </div>
+  <canvas id="confetti"></canvas>
 
   <div class="toast" id="toast"></div>
 
@@ -400,9 +430,19 @@ function save(touch = true) {
   if (touch) { clearTimeout(cloudT); cloudT = setTimeout(cloudPush, 1500); }
 }
 
-function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), msg.length > 40 ? 4000 : 1800);
+function toast(msg, action, onAction) {
+  const t = $('toast'); t.textContent = msg;
+  if (action) { const b = document.createElement('button'); b.textContent = action; b.onclick = () => { t.classList.remove('show'); onAction(); }; t.appendChild(b); }
+  t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), action ? 4500 : msg.length > 40 ? 4000 : 1800);
+}
+// Borrar con opción de deshacer; la acción en el servidor se hace al confirmar
+function removeWithUndo(list, item, label, onCommit) {
+  const arr = S[list], idx = arr.indexOf(item); if (idx < 0) return;
+  arr.splice(idx, 1); save(); render();
+  let undone = false;
+  const commit = setTimeout(() => { if (!undone && onCommit) onCommit(); }, 4600);
+  toast(label, 'Deshacer', () => { undone = true; clearTimeout(commit); S[list].splice(idx, 0, item); save(); render(); });
 }
 
 /* ---------- Navegación ---------- */
@@ -449,7 +489,7 @@ function taskRow(t, withDel = true) {
   const late = t.d && t.d < dkey() && !t.done;
   return `<div class="item ${t.done ? 'isdone' : ''}" data-id="${t.id}">
     <button class="check ${t.done ? 'done' : ''}" data-act="toggle"></button>
-    <div class="txt"><div class="t">${esc(t.t)}</div>
+    <div class="txt" data-act="edit"><div class="t">${esc(t.t)}</div>
       <div class="meta"><span class="tag ${t.p}">${t.p}</span>${t.d ? `<span class="tag ${late ? 'late' : ''}">${late ? '⚠︎ ' : '📅 '}${fmtDate(t.d)}</span>` : ''}</div></div>
     ${withDel ? '<button class="del" data-act="del">×</button>' : ''}</div>`;
 }
@@ -471,8 +511,9 @@ $('tFilter').onclick = e => {
 function onTaskClick(e) {
   const btn = e.target.closest('[data-act]'); if (!btn) return;
   const id = btn.closest('.item').dataset.id, t = S.tasks.find(x => x.id === id); if (!t) return;
+  if (btn.dataset.act === 'edit') return openEdit('task', t);
+  if (btn.dataset.act === 'del') return removeWithUndo('tasks', t, 'Tarea eliminada');
   if (btn.dataset.act === 'toggle') { t.done = !t.done; t.doneAt = t.done ? dkey() : null; if (t.done) toast('¡Hecho! ✨'); }
-  if (btn.dataset.act === 'del') S.tasks = S.tasks.filter(x => x.id !== id);
   save(); render();
 }
 $('tList').onclick = onTaskClick;
@@ -532,9 +573,11 @@ $('hList').onclick = e => {
   const dot = e.target.closest('[data-day]'), del = e.target.closest('[data-hdel]');
   if (del) {
     const h = S.habits.find(x => x.id === del.dataset.hdel);
-    if (h && confirmDel(del)) { if (h.rem) api({ action: 'delete', habit_id: h.id }); S.habits = S.habits.filter(x => x !== h); save(); render(); }
+    if (h) removeWithUndo('habits', h, 'Hábito eliminado', () => { if (h.rem) api({ action: 'delete', habit_id: h.id }).catch(() => {}); });
     return;
   }
+  const ed = e.target.closest('[data-hedit]');
+  if (ed) { openEdit('habit', S.habits.find(x => x.id === ed.dataset.hedit)); return; }
   if (!dot) return;
   const h = S.habits.find(x => x.id === dot.closest('.habit').dataset.id);
   const k = dot.dataset.day; if (h.days[k]) delete h.days[k]; else h.days[k] = 1;
@@ -633,7 +676,7 @@ $('cGrid').onclick = e => { const c = e.target.closest('[data-d]'); if (!c) retu
 const remLabel = m => m === null || m === undefined ? '' : m == 0 ? 'a la hora' : m >= 1440 ? '1 día antes' : m >= 60 ? (m / 60) + ' h antes' : m + ' min antes';
 function evRow(ev, showDate) {
   return `<div class="item evrow" data-eid="${ev.id}"><span class="time">${ev.time}</span>
-    <div class="txt"><div class="t">${esc(ev.t)}</div><div class="meta">${showDate ? `<span class="tag">📅 ${fmtDate(ev.date)}</span>` : ''}${ev.rem !== null ? `<span class="tag">🔔 ${remLabel(ev.rem)}</span>` : ''}</div></div>
+    <div class="txt" data-eedit="${ev.id}"><div class="t">${esc(ev.t)}</div><div class="meta">${showDate ? `<span class="tag">📅 ${fmtDate(ev.date)}</span>` : ''}${ev.rem !== null ? `<span class="tag">🔔 ${remLabel(ev.rem)}</span>` : ''}</div></div>
     <button class="del" data-edel="${ev.id}">×</button></div>`;
 }
 async function syncEvent(ev) {
@@ -653,11 +696,11 @@ $('eAdd').onclick = async () => {
   catch (err) { toast('Evento guardado, pero sin aviso: ' + err.message); }
 };
 function onEvClick(e) {
+  const ed = e.target.closest('[data-eedit]');
+  if (ed) { openEdit('event', S.events.find(x => x.id === ed.dataset.eedit)); return; }
   const d = e.target.closest('[data-edel]'); if (!d) return;
-  if (!confirmDel(d)) return;
-  const ev = S.events.find(x => x.id === d.dataset.edel);
-  if (ev && ev.rem !== null) api({ action: 'event_delete', event_id: ev.id }).catch(() => {});
-  S.events = S.events.filter(x => x !== ev); save(); render();
+  const ev = S.events.find(x => x.id === d.dataset.edel); if (!ev) return;
+  removeWithUndo('events', ev, 'Evento eliminado', () => { if (ev.rem !== null) api({ action: 'event_delete', event_id: ev.id }).catch(() => {}); });
 }
 $('cList').onclick = e => { onEvClick(e); onTaskClick(e); };
 $('hoyEvents').onclick = onEvClick;
@@ -755,6 +798,94 @@ $('remTest').onclick = async () => {
   catch (err) { toast(err.message); }
 };
 
+/* ---------- Temas ---------- */
+const THEMES = { azul: ['#5b8cff', '#a46bff'], verde: ['#22c55e', '#14b8a6'], rosa: ['#ec4899', '#f97316'],
+  naranja: ['#f59e0b', '#ef4444'], cian: ['#06b6d4', '#3b82f6'], morado: ['#8b5cf6', '#d946ef'] };
+function applyTheme() {
+  const t = S.theme || {}, [a, b] = THEMES[t.color] || THEMES.azul, r = document.documentElement.style;
+  r.setProperty('--accent', a); r.setProperty('--accent2', b);
+  const oled = t.oled;
+  r.setProperty('--bg', oled ? '#000' : '#0a0d16'); r.setProperty('--card', oled ? '#0e0e12' : '#141a29');
+  r.setProperty('--card2', oled ? '#1a1a20' : '#1c2336'); r.setProperty('--line', oled ? '#22222a' : '#252e45');
+  r.setProperty('--navbg', oled ? 'rgba(0,0,0,.85)' : 'rgba(12,16,27,.82)');
+  document.querySelector('meta[name=theme-color]').content = oled ? '#000000' : '#0b0f1a';
+  $('swatches').innerHTML = Object.entries(THEMES).map(([k, [c1, c2]]) =>
+    `<button class="sw ${(t.color || 'azul') === k ? 'on' : ''}" data-th="${k}" style="background:linear-gradient(135deg,${c1},${c2})"></button>`).join('');
+  $('oledBtn').classList.toggle('on', !!oled);
+}
+$('swatches').onclick = e => { const b = e.target.closest('[data-th]'); if (!b) return; S.theme = { ...(S.theme || {}), color: b.dataset.th }; save(); applyTheme(); };
+$('oledBtn').onclick = () => { S.theme = { ...(S.theme || {}), oled: !(S.theme || {}).oled }; save(); applyTheme(); };
+applyTheme();
+
+/* ---------- Editar ---------- */
+let edKind, edItem;
+const remOpts = sel => `<option value="">Sin aviso</option>` + [[0, '🔔 A la hora'], [5, '🔔 5 min antes'], [15, '🔔 15 min antes'], [30, '🔔 30 min antes'], [60, '🔔 1 h antes'], [1440, '🔔 1 día antes']]
+  .map(([v, l]) => `<option value="${v}" ${sel === v ? 'selected' : ''}>${l}</option>`).join('');
+function openEdit(kind, it) {
+  if (!it) return; edKind = kind; edItem = it; let html = '';
+  if (kind === 'task') {
+    $('edTitle').textContent = 'Editar tarea';
+    html = `<label>Tarea</label><input class="field" id="edT" value="${esc(it.t)}">
+      <label>Prioridad</label><div class="chips" id="edP">${['baja', 'media', 'alta'].map(p => `<button class="chip ${it.p === p ? 'on' : ''}" data-p="${p}">${{ baja: '🟢 Baja', media: '🟡 Media', alta: '🔴 Alta' }[p]}</button>`).join('')}</div>
+      <label>Fecha</label><input type="date" id="edD" value="${it.d || ''}">`;
+  } else if (kind === 'habit') {
+    $('edTitle').textContent = 'Editar hábito';
+    html = `<label>Emoji</label><input class="field" id="edE" value="${esc(it.e)}" style="font-size:26px;text-align:center">
+      <label>Nombre</label><input class="field" id="edT" value="${esc(it.n)}">`;
+  } else {
+    $('edTitle').textContent = 'Editar evento';
+    html = `<label>Evento</label><input class="field" id="edT" value="${esc(it.t)}">
+      <label>Día y hora</label><div class="hours"><input type="date" id="edD" value="${it.date}"><input type="time" id="edH" value="${it.time}"></div>
+      <label>Aviso</label><select id="edR">${remOpts(it.rem)}</select>`;
+  }
+  $('edBody').innerHTML = html; $('editModal').classList.add('open');
+}
+$('edBody').onclick = e => { const c = e.target.closest('#edP .chip'); if (!c) return; document.querySelectorAll('#edP .chip').forEach(x => x.classList.toggle('on', x === c)); };
+const closeEdit = () => $('editModal').classList.remove('open');
+$('edClose').onclick = closeEdit;
+$('editModal').onclick = e => { if (e.target.id === 'editModal') closeEdit(); };
+$('edSave').onclick = async () => {
+  const it = edItem, title = $('edT').value.trim(); if (!title) return toast('El nombre no puede estar vacío');
+  if (edKind === 'task') {
+    it.t = title; it.p = document.querySelector('#edP .chip.on')?.dataset.p || it.p; it.d = $('edD').value || '';
+  } else if (edKind === 'habit') {
+    it.n = title; const g = firstGrapheme($('edE').value); if (g) it.e = g;
+    if (it.rem) api({ action: 'reminder', reminder: { habit_id: it.id, name: it.n, emoji: it.e, every_hours: it.rem.every, start_hour: it.rem.start, end_hour: it.rem.end, done_date: it.days[dkey()] ? dkey() : null } }).catch(() => {});
+  } else {
+    const hadRem = it.rem !== null && it.rem !== undefined;
+    it.t = title; it.date = $('edD').value || it.date; it.time = $('edH').value || it.time;
+    it.rem = $('edR').value === '' ? null : +$('edR').value;
+    if (hadRem && it.rem === null) api({ action: 'event_delete', event_id: it.id }).catch(() => {});
+    if (it.rem !== null) { try { await syncEvent(it); } catch (err) { toast('Guardado, pero sin aviso: ' + err.message); } }
+  }
+  save(); render(); closeEdit(); toast('Cambios guardados');
+};
+$('edDel').onclick = () => {
+  const it = edItem; closeEdit();
+  if (edKind === 'task') removeWithUndo('tasks', it, 'Tarea eliminada');
+  else if (edKind === 'habit') removeWithUndo('habits', it, 'Hábito eliminado', () => { if (it.rem) api({ action: 'delete', habit_id: it.id }).catch(() => {}); });
+  else removeWithUndo('events', it, 'Evento eliminado', () => { if (it.rem !== null) api({ action: 'event_delete', event_id: it.id }).catch(() => {}); });
+};
+
+/* ---------- Atajos y confeti ---------- */
+document.querySelectorAll('[data-go]').forEach(el => el.onclick = () => go(el.dataset.go));
+function confetti() {
+  const cv = $('confetti'), ctx = cv.getContext('2d'), dpr = devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement);
+  const cols = [cs.getPropertyValue('--accent'), cs.getPropertyValue('--accent2'), '#35d39a', '#ffb547', '#ffffff'];
+  const ps = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .35, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4,
+    s: Math.random() * 6 + 4, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)] }));
+  let f = 0;
+  (function step() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ps.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
+    if (++f < 150) requestAnimationFrame(step); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+  })();
+}
+let lastPct = null;
+
 /* ---------- Copia en la nube ---------- */
 function cloudState(s, txt) { $('cloudSt').className = 'st ' + s; if (txt) $('syncInfo').textContent = txt; }
 async function cloudPush() {
@@ -765,7 +896,7 @@ async function cloudPush() {
 async function cloudPull() {
   try {
     const { data } = await api({ action: 'load', code: S.sync });
-    if (data && (data.updatedAt || 0) > (S.updatedAt || 0)) { S = data; save(false); renderEmo(); render(); toast('☁️ Datos actualizados'); }
+    if (data && (data.updatedAt || 0) > (S.updatedAt || 0)) { S = data; save(false); applyTheme(); renderEmo(); render(); toast('☁️ Datos actualizados'); }
     if (!data || (S.updatedAt || 0) > (S.syncedAt || 0)) await cloudPush(); else cloudState('ok', 'Todo sincronizado');
   } catch (e) { cloudState('err', 'Sin conexión'); }
 }
@@ -820,6 +951,8 @@ function render() {
   const pct = total ? Math.round(done / total * 100) : 0;
   $('ringBar').style.strokeDashoffset = 238.8 * (1 - pct / 100);
   $('ringPct').textContent = pct + '%';
+  if (lastPct !== null && lastPct < 100 && pct === 100 && total > 0) { confetti(); toast('🏆 ¡Día completado!'); }
+  lastPct = pct;
   $('heroTitle').textContent = pct === 100 ? '¡Día completado! 🏆' : pct >= 50 ? 'Vas muy bien 🔥' : pct > 0 ? 'Buen comienzo 💪' : 'Empieza fuerte 🚀';
   $('heroSub').textContent = `${done} de ${total} cosas hechas hoy`;
   $('sTasks').textContent = pend.length;
@@ -846,7 +979,7 @@ function render() {
   const days = last7();
   $('hList').innerHTML = S.habits.length ? S.habits.map(x => `
     <div class="habit" data-id="${x.id}">
-      <div class="top"><div class="emo">${x.e}</div><div class="name">${esc(x.n)}</div>
+      <div class="top" ><div class="emo" data-hedit="${x.id}">${x.e}</div><div class="name" data-hedit="${x.id}">${esc(x.n)}</div>
         <span class="streak">🔥 ${streak(x)}</span><button class="bell ${x.rem ? 'on' : ''}" data-bell="${x.id}">🔔</button><button class="del" data-hdel="${x.id}">×</button></div>
       ${x.rem ? `<div class="remtxt">Cada ${x.rem.every} h · ${x.rem.start}:00–${x.rem.end}:00</div>` : ''}
       <div class="days">${days.map(d => { const k = dkey(d); return `<div class="day ${k === tk ? 'today' : ''}"><button class="dot ${x.days[k] ? 'on' : ''}" data-day="${k}"></button><span>${d.toLocaleDateString('es-ES', { weekday: 'narrow' })}</span></div>`; }).join('')}</div>
