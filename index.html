@@ -186,6 +186,30 @@ nav button.on{color:var(--accent)}
 .toast.show{pointer-events:auto}
 .stat{cursor:pointer}
 .item .txt[data-edit]{cursor:pointer}
+/* Animaciones */
+@keyframes pop{0%{transform:scale(.55)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes bounce{0%{transform:none}40%{transform:translateY(-5px) scale(1.12)}100%{transform:none}}
+@keyframes floaty{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-50px,40px) scale(1.3)}}
+@keyframes breathe{0%,100%{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 30%,transparent))}50%{filter:drop-shadow(0 0 22px color-mix(in srgb,var(--accent) 70%,transparent))}}
+@keyframes flame{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.15)}}
+@keyframes shine{from{background-position:-200% 0}to{background-position:200% 0}}
+.check.pop,.dot.pop{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.item .t{transition:color .3s}
+.view.enter :is(.item,.habit,.note,.stat,.hero,.card,.calgrid,.big){animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+.view.enter :is(.item,.habit,.note,.stat):nth-child(2){animation-delay:.04s}
+.view.enter :is(.item,.habit,.note,.stat):nth-child(3){animation-delay:.08s}
+.view.enter :is(.item,.habit,.note,.stat):nth-child(4){animation-delay:.12s}
+.view.enter :is(.item,.habit,.note,.stat):nth-child(5){animation-delay:.16s}
+.view.enter :is(.item,.habit,.note,.stat):nth-child(n+6){animation-delay:.2s}
+nav button.on svg{animation:bounce .45s cubic-bezier(.3,1.6,.5,1)}
+.hero::after{animation:floaty 7s ease-in-out infinite alternate}
+.big.run svg{animation:breathe 2.4s ease-in-out infinite}
+.flame{display:inline-block}
+.flame.hot{animation:flame 1.2s ease-in-out infinite}
+.hero.done{background:linear-gradient(110deg,var(--card) 30%,color-mix(in srgb,var(--accent) 25%,var(--card)) 50%,var(--card) 70%);background-size:200% 100%;animation:shine 3s linear infinite}
+.modal{transition:background .25s}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
 .bell{font-size:18px;width:36px;height:36px;border-radius:11px;background:var(--card2);display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.55}
 .bell.on{filter:none;opacity:1;background:color-mix(in srgb,var(--accent) 18%,transparent)}
@@ -308,7 +332,7 @@ nav button.on{color:var(--accent)}
         <button class="chip" data-m="45">45 min</button>
         <button class="chip" data-m="5">☕ 5</button>
       </div>
-      <div class="big">
+      <div class="big" id="bigRing">
         <svg width="270" height="270"><circle cx="135" cy="135" r="120" stroke="#1c2336" stroke-width="14" fill="none"/>
           <circle id="fBar" cx="135" cy="135" r="120" stroke="url(#g2)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="0"/>
           <defs><linearGradient id="g2"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs></svg>
@@ -448,9 +472,23 @@ function removeWithUndo(list, item, label, onCommit) {
 /* ---------- Navegación ---------- */
 let view = 'hoy';
 const VIEWS = [...document.querySelectorAll('.view')].map(el => el.id.slice(2));
+let popId = null;
+function enter(v) {
+  const el = $('v-' + v); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  clearTimeout(enter.t); enter.t = setTimeout(() => el.classList.remove('enter'), 800);
+}
+// Números que suben contando
+function countTo(el, val, suffix = '') {
+  const from = parseInt(el.textContent) || 0, to = parseInt(val) || 0;
+  if (isNaN(parseInt(val)) || from === to || String(val).includes('/')) { el.textContent = val + suffix; return; }
+  const t0 = performance.now(), d = 500;
+  cancelAnimationFrame(el._raf);
+  (function f(t) { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e) + suffix; if (k < 1) el._raf = requestAnimationFrame(f); })(t0);
+}
 function setActive(v) {
   if (v === view) return;
-  view = v;
+  view = v; enter(v);
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('fab').classList.toggle('show', v === 'notas');
   render();
@@ -488,7 +526,7 @@ function fmtDate(d) {
 function taskRow(t, withDel = true) {
   const late = t.d && t.d < dkey() && !t.done;
   return `<div class="item ${t.done ? 'isdone' : ''}" data-id="${t.id}">
-    <button class="check ${t.done ? 'done' : ''}" data-act="toggle"></button>
+    <button class="check ${t.done ? 'done' : ''} ${popId === t.id ? 'pop' : ''}" data-act="toggle"></button>
     <div class="txt" data-act="edit"><div class="t">${esc(t.t)}</div>
       <div class="meta"><span class="tag ${t.p}">${t.p}</span>${t.d ? `<span class="tag ${late ? 'late' : ''}">${late ? '⚠︎ ' : '📅 '}${fmtDate(t.d)}</span>` : ''}</div></div>
     ${withDel ? '<button class="del" data-act="del">×</button>' : ''}</div>`;
@@ -513,7 +551,7 @@ function onTaskClick(e) {
   const id = btn.closest('.item').dataset.id, t = S.tasks.find(x => x.id === id); if (!t) return;
   if (btn.dataset.act === 'edit') return openEdit('task', t);
   if (btn.dataset.act === 'del') return removeWithUndo('tasks', t, 'Tarea eliminada');
-  if (btn.dataset.act === 'toggle') { t.done = !t.done; t.doneAt = t.done ? dkey() : null; if (t.done) toast('¡Hecho! ✨'); }
+  if (btn.dataset.act === 'toggle') { t.done = !t.done; t.doneAt = t.done ? dkey() : null; popId = t.id; if (t.done) toast('¡Hecho! ✨'); }
   save(); render();
 }
 $('tList').onclick = onTaskClick;
@@ -580,14 +618,14 @@ $('hList').onclick = e => {
   if (ed) { openEdit('habit', S.habits.find(x => x.id === ed.dataset.hedit)); return; }
   if (!dot) return;
   const h = S.habits.find(x => x.id === dot.closest('.habit').dataset.id);
-  const k = dot.dataset.day; if (h.days[k]) delete h.days[k]; else h.days[k] = 1;
+  const k = dot.dataset.day; if (h.days[k]) delete h.days[k]; else h.days[k] = 1; popId = h.id + k;
   if (k === dkey()) syncDone(h);
   save(); render();
 };
 $('hoyHabits').onclick = e => {
   const r = e.target.closest('[data-hid]'); if (!r) return;
   const h = S.habits.find(x => x.id === r.dataset.hid), k = dkey();
-  if (h.days[k]) delete h.days[k]; else { h.days[k] = 1; toast(`${h.e} ¡Racha de ${streak(h)}!`); }
+  if (h.days[k]) delete h.days[k]; else { h.days[k] = 1; toast(`${h.e} ¡Racha de ${streak(h)}!`); } popId = 'h' + h.id;
   syncDone(h); save(); render();
 };
 // Doble toque para borrar (evita diálogos del navegador)
@@ -611,6 +649,7 @@ function drawFocus() {
   $('fTime').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   $('fBar').style.strokeDashoffset = C * (1 - fLeft / fLen);
   $('fState').textContent = fEnd ? 'Concentrado…' : (fLeft < fLen ? 'En pausa' : 'Listo');
+  $('bigRing').classList.toggle('run', !!fEnd);
   $('fGo').textContent = fEnd ? 'Pausar' : (fLeft < fLen ? 'Seguir' : 'Empezar');
   document.title = fEnd ? $('fTime').textContent + ' · DayMe' : 'DayMe';
 }
@@ -935,6 +974,7 @@ const QUOTES = [
   'Enfócate en el proceso, no solo en el resultado.', 'No cuentes los días, haz que los días cuenten.'
 ];
 function render() {
+  setTimeout(() => { popId = null; }, 0); // la animación solo se aplica una vez
   const now = new Date(), tk = dkey();
   const h = now.getHours();
   $('greet').textContent = (h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches') + ', Mario';
@@ -950,20 +990,21 @@ function render() {
   const total = dueToday + S.habits.length, done = doneToday + habDone;
   const pct = total ? Math.round(done / total * 100) : 0;
   $('ringBar').style.strokeDashoffset = 238.8 * (1 - pct / 100);
-  $('ringPct').textContent = pct + '%';
+  countTo($('ringPct'), pct, '%');
+  document.querySelector('.hero').classList.toggle('done', pct === 100 && total > 0);
   if (lastPct !== null && lastPct < 100 && pct === 100 && total > 0) { confetti(); toast('🏆 ¡Día completado!'); }
   lastPct = pct;
   $('heroTitle').textContent = pct === 100 ? '¡Día completado! 🏆' : pct >= 50 ? 'Vas muy bien 🔥' : pct > 0 ? 'Buen comienzo 💪' : 'Empieza fuerte 🚀';
   $('heroSub').textContent = `${done} de ${total} cosas hechas hoy`;
-  $('sTasks').textContent = pend.length;
+  countTo($('sTasks'), pend.length);
   $('sHabits').textContent = habDone + '/' + S.habits.length;
-  $('sFocus').textContent = focusMin;
+  countTo($('sFocus'), focusMin);
 
   const next = sortTasks(pend).slice(0, 4);
   $('hoyTasks').innerHTML = next.length ? next.map(t => taskRow(t, false)).join('') : '<div class="empty">Nada pendiente 🎉</div>';
   $('hoyHabits').innerHTML = S.habits.length ? S.habits.map(x =>
-    `<div class="item" data-hid="${x.id}"><button class="check ${x.days[tk] ? 'done' : ''}"></button>
-      <div class="txt"><div class="t">${x.e} ${esc(x.n)}</div></div><span class="muted" style="font-size:13px">🔥 ${streak(x)}</span></div>`).join('')
+    `<div class="item" data-hid="${x.id}"><button class="check ${x.days[tk] ? 'done' : ''} ${popId === 'h' + x.id ? 'pop' : ''}"></button>
+      <div class="txt"><div class="t">${x.e} ${esc(x.n)}</div></div><span class="muted" style="font-size:13px"><span class="flame ${streak(x) >= 3 ? 'hot' : ''}">🔥</span> ${streak(x)}</span></div>`).join('')
     : '<div class="empty">Crea tu primer hábito en la pestaña Hábitos</div>';
   $('quote').textContent = '“' + QUOTES[(now.getDate() + now.getMonth() * 31) % QUOTES.length] + '”';
 
@@ -980,9 +1021,9 @@ function render() {
   $('hList').innerHTML = S.habits.length ? S.habits.map(x => `
     <div class="habit" data-id="${x.id}">
       <div class="top" ><div class="emo" data-hedit="${x.id}">${x.e}</div><div class="name" data-hedit="${x.id}">${esc(x.n)}</div>
-        <span class="streak">🔥 ${streak(x)}</span><button class="bell ${x.rem ? 'on' : ''}" data-bell="${x.id}">🔔</button><button class="del" data-hdel="${x.id}">×</button></div>
+        <span class="streak"><span class="flame ${streak(x) >= 3 ? 'hot' : ''}">🔥</span> ${streak(x)}</span><button class="bell ${x.rem ? 'on' : ''}" data-bell="${x.id}">🔔</button><button class="del" data-hdel="${x.id}">×</button></div>
       ${x.rem ? `<div class="remtxt">Cada ${x.rem.every} h · ${x.rem.start}:00–${x.rem.end}:00</div>` : ''}
-      <div class="days">${days.map(d => { const k = dkey(d); return `<div class="day ${k === tk ? 'today' : ''}"><button class="dot ${x.days[k] ? 'on' : ''}" data-day="${k}"></button><span>${d.toLocaleDateString('es-ES', { weekday: 'narrow' })}</span></div>`; }).join('')}</div>
+      <div class="days">${days.map(d => { const k = dkey(d); return `<div class="day ${k === tk ? 'today' : ''}"><button class="dot ${x.days[k] ? 'on' : ''} ${popId === x.id + k ? 'pop' : ''}" data-day="${k}"></button><span>${d.toLocaleDateString('es-ES', { weekday: 'narrow' })}</span></div>`; }).join('')}</div>
     </div>`).join('') : '<div class="empty">Sin hábitos todavía</div>';
 
   renderCal();
@@ -1002,7 +1043,7 @@ function render() {
   $('nCount').textContent = S.notes.length + (S.notes.length === 1 ? ' nota' : ' notas');
 }
 
-drawFocus(); render(); save(FRESH);
+drawFocus(); render(); save(FRESH); enter('hoy');
 cloudPull();
 const qtab = new URLSearchParams(location.search).get('tab'); if (qtab && $('v-' + qtab)) requestAnimationFrame(() => go(qtab, false));
 setInterval(() => { if (view === 'hoy') render(); }, 60000);
