@@ -1,4 +1,4 @@
-// Edge Function de recordatorios push para "Mi Día"
+// Edge Function de recordatorios push para "DayMe"
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       await vapid();
       const { data: sub } = await db.from("midia_subs").select("*").eq("device_id", device).maybeSingle();
       if (!sub) return json({ error: "sin suscripción" }, 404);
-      const ok = await send(sub, { title: "🔔 Mi Día", body: "¡Las notificaciones funcionan!", tag: "test", url: "./" });
+      const ok = await send(sub, { title: "🔔 DayMe", body: "¡Las notificaciones funcionan!", tag: "test", url: "./" });
       return json({ ok });
     }
 

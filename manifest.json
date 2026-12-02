@@ -1,6 +1,6 @@
 {
-  "name": "Mi Día",
-  "short_name": "Mi Día",
+  "name": "DayMe",
+  "short_name": "DayMe",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

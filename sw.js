@@ -1,5 +1,5 @@
 // Sube la versión cada vez que cambies archivos para que el iPhone descargue lo nuevo
-const CACHE = 'midia-v4';
+const CACHE = 'dayme-v5';
 const FILES = ['./', 'index.html', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -28,8 +28,8 @@ self.addEventListener('fetch', e => {
 // Notificaciones push de recordatorios
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data.json(); } catch (_) { d = { title: 'Mi Día', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Mi Día', {
+  try { d = e.data.json(); } catch (_) { d = { title: 'DayMe', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'DayMe', {
     body: d.body || '', tag: d.tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' }
   }));
 });

@@ -1,4 +1,4 @@
-# Demo PWA
+# DayMe
 
 ## Publicar en GitHub Pages
 1. Crea un repo nuevo en GitHub (público) y sube estos archivos a la raíz.

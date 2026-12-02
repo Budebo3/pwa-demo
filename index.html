@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Mi Día">
+<meta name="apple-mobile-web-app-title" content="DayMe">
 <meta name="theme-color" content="#0b0f1a">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<title>Mi Día</title>
+<title>DayMe</title>
 <style>
 :root{
   --bg:#0a0d16; --card:#141a29; --card2:#1c2336; --line:#252e45;
@@ -310,7 +310,7 @@ let S = { tasks: [], habits: [], notes: [], focus: {} };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 if (!S.tasks.length && !S.habits.length && !S.notes.length && !localStorage.getItem(KEY)) {
   S.tasks = [
-    { id: uid(), t: 'Añadir Mi Día a la pantalla de inicio', p: 'alta', d: dkey(), done: false },
+    { id: uid(), t: 'Añadir DayMe a la pantalla de inicio', p: 'alta', d: dkey(), done: false },
     { id: uid(), t: 'Practicar noruego 15 min', p: 'media', d: '', done: false },
     { id: uid(), t: 'Probar el temporizador de enfoque', p: 'baja', d: '', done: false }
   ];
@@ -450,7 +450,7 @@ function drawFocus() {
   $('fBar').style.strokeDashoffset = C * (1 - fLeft / fLen);
   $('fState').textContent = fEnd ? 'Concentrado…' : (fLeft < fLen ? 'En pausa' : 'Listo');
   $('fGo').textContent = fEnd ? 'Pausar' : (fLeft < fLen ? 'Seguir' : 'Empezar');
-  document.title = fEnd ? $('fTime').textContent + ' · Mi Día' : 'Mi Día';
+  document.title = fEnd ? $('fTime').textContent + ' · DayMe' : 'DayMe';
 }
 function tick() {
   fLeft = Math.max(0, (fEnd - Date.now()) / 1000);
@@ -517,7 +517,7 @@ const b64ToU8 = s => { const p = '='.repeat((4 - s.length % 4) % 4); const b = a
 async function ensurePush() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-    throw new Error(standalone ? 'Este dispositivo no admite notificaciones' : 'Abre Mi Día desde el icono de la pantalla de inicio');
+    throw new Error(standalone ? 'Este dispositivo no admite notificaciones' : 'Abre DayMe desde el icono de la pantalla de inicio');
   }
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error('Permiso de notificaciones denegado (actívalo en Ajustes › Notificaciones)');
