@@ -871,7 +871,6 @@ function render() {
 
 drawFocus(); render(); save(FRESH);
 cloudPull();
-if (FRESH) setTimeout(() => $('cloudBtn').click(), 600);
 const qtab = new URLSearchParams(location.search).get('tab'); if (qtab && $('v-' + qtab)) requestAnimationFrame(() => go(qtab, false));
 setInterval(() => { if (view === 'hoy') render(); }, 60000);
 
