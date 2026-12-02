@@ -109,9 +109,14 @@ nav button.on{color:var(--accent)}
 .dot{width:34px;height:34px;border-radius:11px;background:var(--card2);transition:.2s}
 .dot.on{background:var(--grad);box-shadow:0 4px 14px rgba(91,140,255,.35)}
 .day.today span{color:var(--text);font-weight:700}
-.emojis{display:flex;gap:6px;overflow-x:auto;margin:10px 0;scrollbar-width:none}
-.emojis button{font-size:22px;width:42px;height:42px;border-radius:12px;background:var(--card);flex:none}
-.emojis button.on{background:var(--card2);outline:2px solid var(--accent)}
+.emojis{display:flex;gap:8px;overflow-x:auto;margin:6px -16px 10px;padding:4px 16px;scrollbar-width:none;scroll-padding:0 16px}
+.emojis::-webkit-scrollbar{display:none}
+.emojis button{font-size:22px;width:44px;height:44px;border-radius:14px;background:var(--card);flex:none;border:2px solid transparent;display:flex;align-items:center;justify-content:center;line-height:1}
+.emojis button.on{background:var(--card2);border-color:var(--accent)}
+.emojis .plus{font-size:24px;color:var(--muted);border:2px dashed #34405c}
+.emoin{display:none;gap:8px;margin-bottom:10px}
+.emoin.show{display:flex}
+.emoin .field{text-align:center;font-size:24px;padding:8px}
 
 /* Enfoque */
 .focus{display:flex;flex-direction:column;align-items:center;padding-top:10px}
@@ -245,6 +250,7 @@ nav button.on{color:var(--accent)}
       <button class="btn" id="hAdd">+</button>
     </div>
     <div class="emojis" id="hEmo"></div>
+    <div class="emoin" id="hEmoBox"><input class="field" id="hEmoIn" placeholder="Escribe un emoji 🙂" autocomplete="off"><button class="btn sec" id="hEmoCancel">✕</button></div>
     <div id="hList"></div>
   </section>
 
@@ -446,15 +452,38 @@ $('hoyTasks').onclick = onTaskClick;
 
 /* ---------- Hábitos ---------- */
 const EMOJIS = ['📚','💪','🧘','💧','🏃','🇳🇴','💻','🎸','🥗','😴','✍️','🚭'];
-let hEmo = EMOJIS[0];
-$('hEmo').innerHTML = EMOJIS.map((e, i) => `<button class="${i ? '' : 'on'}" data-e="${e}">${e}</button>`).join('');
+if (!S.emojiUse) S.emojiUse = {};
+// Más usados primero, luego los recomendados
+const emojiList = () => {
+  const used = Object.entries(S.emojiUse).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  return [...new Set([...used, ...EMOJIS])].slice(0, 20);
+};
+let hEmo = emojiList()[0];
+function renderEmo() {
+  $('hEmo').innerHTML = `<button class="plus" data-plus="1">+</button>` +
+    emojiList().map(e => `<button class="${e === hEmo ? 'on' : ''}" data-e="${e}">${e}</button>`).join('');
+}
+const firstGrapheme = s => {
+  s = s.trim(); if (!s) return '';
+  try { return [...new Intl.Segmenter().segment(s)][0].segment; } catch (e) { return Array.from(s)[0]; }
+};
 $('hEmo').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  hEmo = b.dataset.e; document.querySelectorAll('#hEmo button').forEach(x => x.classList.toggle('on', x === b));
+  if (b.dataset.plus) { $('hEmoBox').classList.add('show'); $('hEmoIn').value = ''; $('hEmoIn').focus(); return; }
+  hEmo = b.dataset.e; renderEmo();
 };
+$('hEmoIn').oninput = () => {
+  const g = firstGrapheme($('hEmoIn').value); if (!g) return;
+  hEmo = g; if (!S.emojiUse[g]) S.emojiUse[g] = 0.5; // aparece en la lista aunque aún no se haya usado
+  save(); renderEmo(); $('hEmoBox').classList.remove('show'); $('hEmoIn').blur();
+  $('hEmo').scrollTo({ left: 0, behavior: 'smooth' });
+};
+$('hEmoCancel').onclick = () => $('hEmoBox').classList.remove('show');
+renderEmo();
 function addHabit() {
   const v = $('hIn').value.trim(); if (!v) return;
-  S.habits.push({ id: uid(), n: v, e: hEmo, days: {} }); $('hIn').value = ''; save(); render(); toast('Hábito creado');
+  S.habits.push({ id: uid(), n: v, e: hEmo, days: {} }); S.emojiUse[hEmo] = Math.floor(S.emojiUse[hEmo] || 0) + 1;
+  $('hIn').value = ''; save(); renderEmo(); render(); toast('Hábito creado');
 }
 $('hAdd').onclick = addHabit;
 $('hIn').onkeydown = e => { if (e.key === 'Enter') addHabit(); };
